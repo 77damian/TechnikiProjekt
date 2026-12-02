@@ -1,0 +1,10 @@
+venv/
+.venv/
+env/
+
+__pycache__/
+.env
+
+tests/
+database.db
+*.db

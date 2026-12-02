@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Rejestracja - Tablica Ogłoszeń{% endblock %}
+
+{% block content %}
+<section class="auth-section" aria-labelledby="register-heading">
+    <h2 id="register-heading">Rejestracja</h2>
+    <form class="standard-form" method="post" action="{{ url_for('register') }}">
+        <div class="form-group">
+            <label for="reg-username">Nazwa użytkownika</label>
+            <input id="reg-username" type="text" name="username" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+            <label for="reg-email">Adres e-mail</label>
+            <input id="reg-email" type="email" name="email" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+            <label for="reg-password">Hasło</label>
+            <input id="reg-password" type="password" name="password" required autocomplete="new-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Utwórz konto</button>
+    </form>
+    <p class="auth-hint">Masz już konto? <a href="{{ url_for('login') }}">Zaloguj się</a>.</p>
+</section>
+{% endblock %}

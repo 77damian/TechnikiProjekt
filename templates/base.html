@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Tablica Ogłoszeń{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <h1 class="site-title"><a href="{{ url_for('index') }}">Tablica Ogłoszeń</a></h1>
+            <nav class="main-nav" aria-label="Nawigacja główna">
+                <a href="{{ url_for('index') }}">Ogłoszenia</a>
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('new_listing') }}">Dodaj ogłoszenie</a>
+                    <span class="user-badge">
+                        Zalogowany: <strong>{{ session.get('username') }}</strong> ({{ session.get('role') }})
+                    </span>
+                    <a href="{{ url_for('logout') }}">Wyloguj</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Logowanie</a>
+                    <a href="{{ url_for('register') }}">Rejestracja</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <p class="flash flash-{{ category }}">{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>Tablica ogłoszeń i drobnych usług</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

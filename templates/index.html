@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Lista ogłoszeń - Tablica Ogłoszeń{% endblock %}
+
+{% block content %}
+<section class="filters-section" aria-labelledby="filters-heading">
+    <h2 id="filters-heading">Wyszukaj i filtruj ogłoszenia</h2>
+    <form id="filter-form" class="filter-form" method="get" action="{{ url_for('index') }}">
+        <div class="form-group">
+            <label for="filter-category">Kategoria</label>
+            <select id="filter-category" name="category_id">
+                <option value="">Wszystkie kategorie</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="filter-query">Szukana fraza</label>
+            <input id="filter-query" type="search" name="q" value="{{ search_query }}" placeholder="Np. matematyka, biurko...">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Filtruj</button>
+            <button type="button" id="reset-filters-btn" class="btn btn-secondary">Wyczyść</button>
+        </div>
+    </form>
+</section>
+
+{% if session.get('role') == 'moderator' %}
+<section class="moderator-section" aria-labelledby="moderator-heading">
+    <h2 id="moderator-heading">Panel moderatora – dodaj kategorię</h2>
+    <form class="inline-form" method="post" action="{{ url_for('add_category') }}">
+        <div class="form-group">
+            <label for="new-category-name">Nazwa nowej kategorii</label>
+            <input id="new-category-name" type="text" name="name" required placeholder="Np. Transport">
+        </div>
+        <button type="submit" class="btn btn-primary">Dodaj kategorię</button>
+    </form>
+</section>
+{% endif %}
+
+<section class="listings-section" aria-labelledby="listings-heading">
+    <h2 id="listings-heading">Aktualne ogłoszenia</h2>
+    <div id="listings-container" class="listings-grid">
+        {% if listings %}
+            {% for listing in listings %}
+                <article class="listing-card" data-id="{{ listing.id }}">
+                    <div class="listing-header">
+                        <h3>{{ listing.title }}</h3>
+                        <span class="status-badge status-{{ listing.status }}" data-status="{{ listing.status }}">
+                            {{ listing.status }}
+                        </span>
+                    </div>
+                    <p class="listing-meta">
+                        <span>Kategoria: <strong>{{ listing.category_name }}</strong></span>
+                        <span>Autor: <strong>{{ listing.author_name }}</strong></span>
+                        <span>Cena: <strong>{{ listing.price or 'Do uzgodnienia' }}</strong></span>
+                    </p>
+                    <p class="listing-description">{{ listing.description }}</p>
+                    <p class="listing-date">Dodano: {{ listing.created_at }}</p>
+
+                    {% if session.get('user_id') == listing.author_id or session.get('role') == 'moderator' %}
+                        <div class="listing-actions">
+                            {% if session.get('user_id') == listing.author_id %}
+                                <a href="{{ url_for('edit_listing', listing_id=listing.id) }}" class="btn btn-secondary">Edytuj</a>
+                                <button type="button" class="btn btn-warning toggle-status-btn" data-id="{{ listing.id }}">
+                                    Zmień status
+                                </button>
+                            {% endif %}
+                            <button type="button" class="btn btn-danger delete-listing-btn" data-id="{{ listing.id }}">
+                                Usuń
+                            </button>
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">Brak ogłoszeń spełniających wybrane kryteria.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
