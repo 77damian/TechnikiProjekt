@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ listing.title }} - Tablica Ogłoszeń{% endblock %}
+
+{% block content %}
+<div class="breadcrumb-bar">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Powrót do listy ogłoszeń</a>
+</div>
+
+<article class="listing-detail-card" data-id="{{ listing.id }}">
+    <div class="detail-grid">
+        <div class="detail-gallery-col">
+            {% if images %}
+                <div class="detail-main-image-wrap">
+                    <img id="detail-main-image" src="{{ url_for('static', filename='uploads/' + images[0].filename) }}" alt="{{ listing.title }}" class="detail-main-image">
+                </div>
+                {% if images|length > 1 %}
+                    <div class="detail-thumbnails">
+                        {% for img in images %}
+                            <button type="button" class="detail-thumb-btn {% if loop.first %}active{% endif %}" data-src="{{ url_for('static', filename='uploads/' + img.filename) }}">
+                                <img src="{{ url_for('static', filename='uploads/' + img.filename) }}" alt="Miniatura {{ loop.index }}">
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="detail-no-image">
+                    <span>Brak zdjęć dla tego ogłoszenia</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="detail-info-col">
+            <div class="listing-header">
+                <h2 class="detail-title">{{ listing.title }}</h2>
+                <span class="status-badge status-{{ listing.status }}" data-status="{{ listing.status }}">
+                    {{ listing.status }}
+                </span>
+            </div>
+
+            <p class="detail-price">{{ listing.price | format_price }}</p>
+
+            <dl class="detail-meta-list">
+                <div class="detail-meta-item">
+                    <dt>Kategoria</dt>
+                    <dd>{{ listing.category_name }}</dd>
+                </div>
+                <div class="detail-meta-item">
+                    <dt>Autor</dt>
+                    <dd>{{ listing.author_name }}</dd>
+                </div>
+                <div class="detail-meta-item">
+                    <dt>Adres</dt>
+                    <dd>{{ listing.address or 'Nie podano' }}</dd>
+                </div>
+                <div class="detail-meta-item">
+                    <dt>Telefon</dt>
+                    <dd>
+                        {% if listing.phone %}
+                            <a href="tel:{{ listing.phone | replace(' ', '') }}" class="detail-phone-link">{{ listing.phone }}</a>
+                        {% else %}
+                            Nie podano
+                        {% endif %}
+                    </dd>
+                </div>
+                <div class="detail-meta-item">
+                    <dt>Dodano</dt>
+                    <dd>{{ listing.created_at }}</dd>
+                </div>
+            </dl>
+
+            {% if session.get('user_id') == listing.author_id or session.get('role') == 'moderator' %}
+                <div class="listing-actions detail-actions">
+                    {% if session.get('user_id') == listing.author_id %}
+                        <a href="{{ url_for('edit_listing', listing_id=listing.id) }}" class="btn btn-secondary">Edytuj</a>
+                        <button type="button" class="btn btn-warning toggle-status-btn" data-id="{{ listing.id }}">
+                            Zmień status
+                        </button>
+                    {% endif %}
+                    <button type="button" class="btn btn-danger delete-listing-btn" data-id="{{ listing.id }}" data-redirect="{{ url_for('index') }}">
+                        Usuń
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="detail-description-box" aria-labelledby="desc-heading">
+        <h3 id="desc-heading">Opis ogłoszenia</h3>
+        <p class="listing-description">{{ listing.description }}</p>
+    </section>
+</article>
+{% endblock %}

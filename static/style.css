@@ -124,7 +124,52 @@ h2 {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+}
+
+.filter-form .form-group,
+.inline-form .form-group {
     flex: 1 1 200px;
+}
+
+.field-label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #374151;
+}
+
+.field-hint {
+    font-size: 0.82rem;
+    color: #6b7280;
+}
+
+.btn-small {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.8rem;
+}
+
+.price-input-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.price-input-row input[type="text"] {
+    flex: 1;
+}
+
+.free-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+input[type="text"]:disabled {
+    background-color: #f3f4f6;
+    color: #9ca3af;
+    cursor: not-allowed;
 }
 
 label {
@@ -137,6 +182,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="tel"],
 select,
 textarea {
     padding: 0.5rem 0.75rem;
@@ -295,4 +341,236 @@ textarea:focus {
     padding: 1.5rem 0;
     color: #6b7280;
     font-size: 0.9rem;
+}
+
+/* Karty ogłoszeń ze zdjęciem i klikalnym tytułem */
+.listing-card-clickable {
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.listing-card-clickable:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+.listing-card-layout {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.listing-thumb-link {
+    flex-shrink: 0;
+    display: block;
+    width: 140px;
+    height: 110px;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #e5e7eb;
+}
+
+.listing-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.listing-card-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.listing-title-link {
+    color: #111827;
+    text-decoration: none;
+}
+
+.listing-title-link:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.listing-description-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Edycja zdjęć w formularzu */
+.edit-images-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.edit-image-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background-color: #f9fafb;
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.edit-image-item img {
+    width: 96px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+/* Dedykowana podstrona ogłoszenia (styl OLX) */
+.breadcrumb-bar {
+    margin-bottom: 1rem;
+}
+
+.listing-detail-card {
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    margin-bottom: 1.5rem;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.detail-main-image-wrap {
+    width: 100%;
+    height: 360px;
+    background-color: #f3f4f6;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+}
+
+.detail-main-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.detail-thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.detail-thumb-btn {
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    overflow: hidden;
+    width: 72px;
+    height: 56px;
+    cursor: pointer;
+    background-color: #f3f4f6;
+}
+
+.detail-thumb-btn.active {
+    border-color: #2563eb;
+}
+
+.detail-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.detail-no-image {
+    width: 100%;
+    height: 260px;
+    background-color: #f3f4f6;
+    border: 1px dashed #d1d5db;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    font-style: italic;
+}
+
+.detail-title {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #111827;
+}
+
+.detail-price {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    margin: 0.75rem 0 1rem 0;
+}
+
+.detail-meta-list {
+    margin: 0 0 1.25rem 0;
+    border-top: 1px solid #e5e7eb;
+}
+
+.detail-meta-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.95rem;
+}
+
+.detail-meta-item dt {
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.detail-meta-item dd {
+    margin: 0;
+    font-weight: 600;
+    color: #111827;
+}
+
+.detail-description-box {
+    margin-top: 1.5rem;
+    padding: 1.25rem 0 0 0;
+    border-top: 1px solid #e5e7eb;
+    box-shadow: none;
+    border-radius: 0;
+    margin-bottom: 0;
+}
+
+.detail-description-box h3 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.15rem;
+    color: #111827;
+}
+
+@media (max-width: 720px) {
+    .listing-card-layout,
+    .detail-grid {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .listing-thumb-link {
+        width: 100%;
+        height: 180px;
+    }
+
+    .detail-main-image-wrap {
+        height: 240px;
+    }
 }

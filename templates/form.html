@@ -9,7 +9,7 @@
     <h2 id="form-heading">
         {% if listing %}Edytuj ogłoszenie{% else %}Dodaj nowe ogłoszenie{% endif %}
     </h2>
-    <form class="standard-form" method="post" action="{% if listing %}{{ url_for('edit_listing', listing_id=listing.id) }}{% else %}{{ url_for('new_listing') }}{% endif %}">
+    <form class="standard-form" method="post" enctype="multipart/form-data" action="{% if listing %}{{ url_for('edit_listing', listing_id=listing.id) }}{% else %}{{ url_for('new_listing') }}{% endif %}">
         <div class="form-group">
             <label for="listing-title">Tytuł ogłoszenia</label>
             <input id="listing-title" type="text" name="title" required value="{{ listing.title if listing else '' }}" placeholder="Np. Korepetycje z języka angielskiego">
@@ -29,7 +29,23 @@
 
         <div class="form-group">
             <label for="listing-price">Cena (opcjonalnie)</label>
-            <input id="listing-price" type="text" name="price" value="{{ listing.price if listing else '' }}" placeholder="Np. 50 zł / Za darmo">
+            <div class="price-input-row">
+                <input id="listing-price" type="text" name="price" value="{{ '' if (listing and listing.price == 'Za darmo') else (listing.price if listing else '') }}" placeholder="Np. 50" {% if listing and listing.price == 'Za darmo' %}disabled{% endif %}>
+                <label class="free-checkbox-label">
+                    <input id="listing-free" type="checkbox" name="is_free" value="1" {% if listing and listing.price == 'Za darmo' %}checked{% endif %}>
+                    Za darmo
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="listing-address">Adres / Lokalizacja (opcjonalnie)</label>
+            <input id="listing-address" type="text" name="address" value="{{ listing.address if (listing and listing.address) else '' }}" placeholder="Np. Warszawa, Mokotów">
+        </div>
+
+        <div class="form-group">
+            <label for="listing-phone">Numer telefonu (opcjonalnie)</label>
+            <input id="listing-phone" type="tel" name="phone" value="{{ listing.phone if (listing and listing.phone) else '' }}" placeholder="Np. 123 456 789">
         </div>
 
         <div class="form-group">
@@ -37,11 +53,35 @@
             <textarea id="listing-description" name="description" rows="5" required placeholder="Opisz szczegóły oferty...">{{ listing.description if listing else '' }}</textarea>
         </div>
 
+        <div class="form-group">
+            <label for="listing-images">Zdjęcia (opcjonalnie)</label>
+            <input id="listing-images" type="file" name="images" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+            <small class="field-hint">Możesz dokładać zdjęcia pojedynczo (klikając ponownie „Wybierz pliki”) lub zaznaczyć kilka naraz.</small>
+            <div id="selected-images-preview" class="edit-images-grid"></div>
+        </div>
+
+        {% if images %}
+            <div class="form-group">
+                <span class="field-label">Aktualne zdjęcia (zaznacz, aby usunąć)</span>
+                <div class="edit-images-grid">
+                    {% for img in images %}
+                        <label class="edit-image-item">
+                            <img src="{{ url_for('static', filename='uploads/' + img.filename) }}" alt="Zdjęcie ogłoszenia">
+                            <span>
+                                <input type="checkbox" name="delete_images" value="{{ img.id }}">
+                                Usuń
+                            </span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 {% if listing %}Zapisz zmiany{% else %}Opublikuj ogłoszenie{% endif %}
             </button>
-            <a href="{{ url_for('index') }}" class="btn btn-secondary">Anuluj</a>
+            <a href="{% if listing %}{{ url_for('listing_detail', listing_id=listing.id) }}{% else %}{{ url_for('index') }}{% endif %}" class="btn btn-secondary">Anuluj</a>
         </div>
     </form>
 </section>

@@ -1,5 +1,7 @@
 import os
+import re
 import sqlite3
+import uuid
 from functools import wraps
 
 from flask import (
@@ -15,13 +17,20 @@ from flask import (
     url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DATABASE = os.path.join(BASE_DIR, "database.db")
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-prod")
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
 def get_db():
@@ -48,6 +57,7 @@ def init_db():
 
     conn = sqlite3.connect(DATABASE)
     conn.execute("PRAGMA foreign_keys = ON")
+
     with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
         conn.executescript(f.read())
 
@@ -123,6 +133,8 @@ def query_listings(category_id=None, search_query=""):
             l.title,
             l.description,
             l.price,
+            l.address,
+            l.phone,
             l.status,
             l.category_id,
             l.author_id,
@@ -149,6 +161,71 @@ def query_listings(category_id=None, search_query=""):
     return db.execute(sql, params).fetchall()
 
 
+@app.template_filter("format_price")
+def format_price(price):
+    """Formatuje cenę ogłoszenia, dopisując 'zł' do samych wartości liczbowych."""
+    if not price:
+        return "Do uzgodnienia"
+    cleaned = str(price).strip()
+    if re.fullmatch(r"\d+(?:[.,]\d+)?", cleaned):
+        return f"{cleaned} zł"
+    return cleaned
+
+
+def resolve_form_price(price_raw, is_free):
+    """Ustala wartość pola price na podstawie formularza (checkbox 'Za darmo' lub kwota)."""
+    if is_free:
+        return "Za darmo"
+    cleaned = price_raw.strip()
+    if not cleaned:
+        return "Do uzgodnienia"
+    return format_price(cleaned)
+
+
+def allowed_file(filename):
+    """Sprawdza, czy plik ma dozwolone rozszerzenie graficzne."""
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def save_uploaded_images(db, listing_id, files):
+    """Zapisuje przesłane obrazy na dysku i rejestruje je w bazie danych."""
+    for file in files:
+        if not file or not file.filename:
+            continue
+        if not allowed_file(file.filename):
+            continue
+        safe_name = secure_filename(file.filename)
+        unique_name = f"{uuid.uuid4().hex}_{safe_name}"
+        file.save(os.path.join(app.config["UPLOAD_FOLDER"], unique_name))
+        db.execute(
+            "INSERT INTO listing_images (listing_id, filename) VALUES (?, ?)",
+            (listing_id, unique_name),
+        )
+
+
+def delete_image_file(filename):
+    """Usuwa plik obrazu z katalogu uploads, jeśli istnieje."""
+    file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    if os.path.isfile(file_path):
+        os.remove(file_path)
+
+
+def get_images_map(listing_ids):
+    """Zwraca słownik {listing_id: [filename, ...]} dla podanych ID ogłoszeń."""
+    if not listing_ids:
+        return {}
+    db = get_db()
+    placeholders = ",".join("?" for _ in listing_ids)
+    rows = db.execute(
+        f"SELECT listing_id, filename FROM listing_images WHERE listing_id IN ({placeholders}) ORDER BY id ASC",
+        tuple(listing_ids),
+    ).fetchall()
+    images_map = {lid: [] for lid in listing_ids}
+    for row in rows:
+        images_map[row["listing_id"]].append(row["filename"])
+    return images_map
+
+
 @app.route("/")
 @app.route("/listings")
 def index():
@@ -159,10 +236,12 @@ def index():
 
     categories = db.execute("SELECT id, name FROM categories ORDER BY name ASC").fetchall()
     listings = query_listings(category_id=category_id, search_query=search_query)
+    images_map = get_images_map([row["id"] for row in listings])
 
     return render_template(
         "index.html",
         listings=listings,
+        images_map=images_map,
         categories=categories,
         selected_category=category_id,
         search_query=search_query,
@@ -270,7 +349,12 @@ def new_listing():
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
-        price = request.form.get("price", "").strip()
+        price = resolve_form_price(
+            request.form.get("price", ""),
+            request.form.get("is_free") == "1",
+        )
+        address = request.form.get("address", "").strip()
+        phone = request.form.get("phone", "").strip()
         category_id = request.form.get("category_id", type=int)
 
         if not title or not description or not category_id:
@@ -282,18 +366,57 @@ def new_listing():
             flash("Wybrana kategoria nie istnieje.", "error")
             return render_template("form.html", categories=categories, listing=None), 400
 
-        db.execute(
+        cursor = db.execute(
             """
-            INSERT INTO listings (title, description, price, status, category_id, author_id)
-            VALUES (?, ?, ?, 'aktywne', ?, ?)
+            INSERT INTO listings (title, description, price, address, phone, status, category_id, author_id)
+            VALUES (?, ?, ?, ?, ?, 'aktywne', ?, ?)
             """,
-            (title, description, price or "Do uzgodnienia", category_id, session["user_id"]),
+            (title, description, price, address or None, phone or None, category_id, session["user_id"]),
         )
+        listing_id = cursor.lastrowid
+        save_uploaded_images(db, listing_id, request.files.getlist("images"))
         db.commit()
         flash("Ogłoszenie zostało dodane.", "success")
-        return redirect(url_for("index"))
+        return redirect(url_for("listing_detail", listing_id=listing_id))
 
-    return render_template("form.html", categories=categories, listing=None)
+    return render_template("form.html", categories=categories, listing=None, images=[])
+
+
+@app.route("/listings/<int:listing_id>")
+def listing_detail(listing_id):
+    """Dedykowana podstrona pojedynczego ogłoszenia."""
+    db = get_db()
+    listing = db.execute(
+        """
+        SELECT
+            l.id,
+            l.title,
+            l.description,
+            l.price,
+            l.address,
+            l.phone,
+            l.status,
+            l.category_id,
+            l.author_id,
+            l.created_at,
+            c.name AS category_name,
+            u.username AS author_name
+        FROM listings l
+        JOIN categories c ON l.category_id = c.id
+        JOIN users u ON l.author_id = u.id
+        WHERE l.id = ?
+        """,
+        (listing_id,),
+    ).fetchone()
+    if listing is None:
+        abort(404)
+
+    images = db.execute(
+        "SELECT id, filename FROM listing_images WHERE listing_id = ? ORDER BY id ASC",
+        (listing_id,),
+    ).fetchall()
+
+    return render_template("detail.html", listing=listing, images=images)
 
 
 @app.route("/listings/<int:listing_id>/edit", methods=["GET", "POST"])
@@ -309,30 +432,64 @@ def edit_listing(listing_id):
         abort(403)
 
     categories = db.execute("SELECT id, name FROM categories ORDER BY name ASC").fetchall()
+    existing_images = db.execute(
+        "SELECT id, filename FROM listing_images WHERE listing_id = ? ORDER BY id ASC",
+        (listing_id,),
+    ).fetchall()
 
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
-        price = request.form.get("price", "").strip()
+        price = resolve_form_price(
+            request.form.get("price", ""),
+            request.form.get("is_free") == "1",
+        )
+        address = request.form.get("address", "").strip()
+        phone = request.form.get("phone", "").strip()
         category_id = request.form.get("category_id", type=int)
 
         if not title or not description or not category_id:
             flash("Tytuł, opis oraz kategoria są wymagane.", "error")
-            return render_template("form.html", categories=categories, listing=listing), 400
+            return (
+                render_template(
+                    "form.html",
+                    categories=categories,
+                    listing=listing,
+                    images=existing_images,
+                ),
+                400,
+            )
 
         db.execute(
             """
             UPDATE listings
-            SET title = ?, description = ?, price = ?, category_id = ?
+            SET title = ?, description = ?, price = ?, address = ?, phone = ?, category_id = ?
             WHERE id = ?
             """,
-            (title, description, price or "Do uzgodnienia", category_id, listing_id),
+            (title, description, price, address or None, phone or None, category_id, listing_id),
         )
+
+        delete_ids = request.form.getlist("delete_images")
+        for img_id in delete_ids:
+            img_row = db.execute(
+                "SELECT id, filename FROM listing_images WHERE id = ? AND listing_id = ?",
+                (img_id, listing_id),
+            ).fetchone()
+            if img_row:
+                delete_image_file(img_row["filename"])
+                db.execute("DELETE FROM listing_images WHERE id = ?", (img_row["id"],))
+
+        save_uploaded_images(db, listing_id, request.files.getlist("images"))
         db.commit()
         flash("Ogłoszenie zostało zaktualizowane.", "success")
-        return redirect(url_for("index"))
+        return redirect(url_for("listing_detail", listing_id=listing_id))
 
-    return render_template("form.html", categories=categories, listing=listing)
+    return render_template(
+        "form.html",
+        categories=categories,
+        listing=listing,
+        images=existing_images,
+    )
 
 
 @app.route("/api/listings", methods=["GET"])
@@ -342,6 +499,7 @@ def api_get_listings():
     search_query = request.args.get("q", "").strip()
 
     rows = query_listings(category_id=category_id, search_query=search_query)
+    images_map = get_images_map([row["id"] for row in rows])
     current_user_id = session.get("user_id")
     current_role = session.get("role")
 
@@ -349,18 +507,26 @@ def api_get_listings():
     for row in rows:
         is_author = current_user_id is not None and row["author_id"] == current_user_id
         is_moderator = current_role == "moderator"
+        image_urls = [
+            url_for("static", filename=f"uploads/{fname}")
+            for fname in images_map.get(row["id"], [])
+        ]
         result.append(
             {
                 "id": row["id"],
                 "title": row["title"],
                 "description": row["description"],
-                "price": row["price"],
+                "price": format_price(row["price"]),
+                "address": row["address"],
+                "phone": row["phone"],
                 "status": row["status"],
                 "category_id": row["category_id"],
                 "category_name": row["category_name"],
                 "author_id": row["author_id"],
                 "author_name": row["author_name"],
                 "created_at": row["created_at"],
+                "images": image_urls,
+                "thumbnail": image_urls[0] if image_urls else None,
                 "can_edit": is_author,
                 "can_toggle_status": is_author,
                 "can_delete": is_author or is_moderator,
@@ -402,6 +568,13 @@ def api_delete_listing(listing_id):
     is_moderator = session.get("role") == "moderator"
     if not (is_author or is_moderator):
         return jsonify({"error": "Brak uprawnień do usunięcia tego ogłoszenia."}), 403
+
+    images = db.execute(
+        "SELECT filename FROM listing_images WHERE listing_id = ?",
+        (listing_id,),
+    ).fetchall()
+    for img in images:
+        delete_image_file(img["filename"])
 
     db.execute("DELETE FROM listings WHERE id = ?", (listing_id,))
     db.commit()
