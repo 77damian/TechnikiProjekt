@@ -67,7 +67,7 @@
                             </div>
                             <p class="listing-meta">
                                 <span>Kategoria: <strong>{{ listing.category_name }}</strong></span>
-                                <span>Autor: <strong>{{ listing.author_name }}</strong></span>
+                                <span>Autor: <strong><a href="{{ url_for('user_profile', user_id=listing.author_id) }}" class="author-link">{{ listing.author_name }}</a></strong></span>
                                 <span>Cena: <strong>{{ listing.price | format_price }}</strong></span>
                                 {% if listing.address %}
                                     <span>Lokalizacja: <strong>{{ listing.address }}</strong></span>

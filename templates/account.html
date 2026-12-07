@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if is_own_profile %}Moje konto{% else %}Profil: {{ user.username }}{% endif %} - Tablica Ogłoszeń
+{% endblock %}
+
+{% block content %}
+<section class="profile-overview" aria-labelledby="account-heading">
+    <div class="profile-avatar-box" aria-hidden="true">
+        <svg class="profile-avatar-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="22" r="12" stroke="currentColor" stroke-width="3"/>
+            <path d="M12 54C12 42.9543 20.9543 34 32 34C43.0457 34 52 42.9543 52 54" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+    </div>
+
+    <div class="profile-info-box">
+        <div class="account-header">
+            <h2 id="account-heading">
+                {% if is_own_profile %}Moje konto{% else %}Profil użytkownika: {{ user.username }}{% endif %}
+            </h2>
+            {% if is_own_profile %}
+                <a href="{{ url_for('new_listing') }}" class="btn btn-primary">Dodaj ogłoszenie</a>
+            {% endif %}
+        </div>
+
+        <dl class="account-details">
+            <div class="account-detail-item">
+                <dt>Nazwa użytkownika</dt>
+                <dd>{{ user.username }}</dd>
+            </div>
+            {% if is_own_profile or session.get('role') == 'moderator' %}
+                <div class="account-detail-item">
+                    <dt>Adres e-mail</dt>
+                    <dd>{{ user.email }}</dd>
+                </div>
+            {% endif %}
+            <div class="account-detail-item">
+                <dt>Rola</dt>
+                <dd>{{ user.role }}</dd>
+            </div>
+            <div class="account-detail-item">
+                <dt>Liczba ogłoszeń</dt>
+                <dd>{{ listings | length }}</dd>
+            </div>
+        </dl>
+    </div>
+</section>
+
+<section class="listings-section" aria-labelledby="profile-listings-heading">
+    <h2 id="profile-listings-heading">
+        {% if is_own_profile %}Moje ogłoszenia{% else %}Ogłoszenia użytkownika {{ user.username }}{% endif %}
+    </h2>
+    <div id="listings-container" class="listings-grid">
+        {% if listings %}
+            {% for listing in listings %}
+                {% set listing_images = images_map.get(listing.id, []) %}
+                <article class="listing-card listing-card-clickable" data-id="{{ listing.id }}" data-url="{{ url_for('listing_detail', listing_id=listing.id) }}">
+                    <div class="listing-card-layout">
+                        {% if listing_images %}
+                            <a href="{{ url_for('listing_detail', listing_id=listing.id) }}" class="listing-thumb-link">
+                                <img src="{{ url_for('static', filename='uploads/' + listing_images[0]) }}" alt="{{ listing.title }}" class="listing-thumb">
+                            </a>
+                        {% endif %}
+                        <div class="listing-card-body">
+                            <div class="listing-header">
+                                <h3>
+                                    <a href="{{ url_for('listing_detail', listing_id=listing.id) }}" class="listing-title-link">{{ listing.title }}</a>
+                                </h3>
+                                <span class="status-badge status-{{ listing.status }}" data-status="{{ listing.status }}">
+                                    {{ listing.status }}
+                                </span>
+                            </div>
+                            <p class="listing-meta">
+                                <span>Kategoria: <strong>{{ listing.category_name }}</strong></span>
+                                <span>Cena: <strong>{{ listing.price | format_price }}</strong></span>
+                                {% if listing.address %}
+                                    <span>Lokalizacja: <strong>{{ listing.address }}</strong></span>
+                                {% endif %}
+                            </p>
+                            <p class="listing-description listing-description-preview">{{ listing.description }}</p>
+                            <p class="listing-date">Dodano: {{ listing.created_at }}</p>
+
+                            <div class="listing-actions">
+                                <a href="{{ url_for('listing_detail', listing_id=listing.id) }}" class="btn btn-primary">Zobacz szczegóły</a>
+                                {% if session.get('user_id') == listing.author_id %}
+                                    <a href="{{ url_for('edit_listing', listing_id=listing.id) }}" class="btn btn-secondary">Edytuj</a>
+                                    <button type="button" class="btn btn-warning toggle-status-btn" data-id="{{ listing.id }}">
+                                        Zmień status
+                                    </button>
+                                {% endif %}
+                                {% if session.get('user_id') == listing.author_id or session.get('role') == 'moderator' %}
+                                    <button type="button" class="btn btn-danger delete-listing-btn" data-id="{{ listing.id }}">
+                                        Usuń
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">
+                {% if is_own_profile %}
+                    Nie dodałeś jeszcze żadnych ogłoszeń.
+                {% else %}
+                    Ten użytkownik nie dodał jeszcze żadnych ogłoszeń.
+                {% endif %}
+            </p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
