@@ -61,11 +61,17 @@ body {
     text-decoration: underline;
 }
 
-.user-badge {
+.main-nav a.nav-account-btn {
     background-color: #1d4ed8;
-    padding: 0.25rem 0.6rem;
-    border-radius: 4px;
+    color: #ffffff;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
     font-size: 0.9rem;
+}
+
+.main-nav a.nav-account-btn:hover {
+    background-color: #2563eb;
+    text-decoration: none;
 }
 
 .flash-messages {
@@ -558,11 +564,96 @@ textarea:focus {
     color: #111827;
 }
 
+.profile-overview {
+    display: flex;
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.profile-avatar-box {
+    flex: 0 0 180px;
+    min-height: 180px;
+    background-color: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+}
+
+.profile-avatar-icon {
+    width: 96px;
+    height: 96px;
+}
+
+.profile-info-box {
+    flex: 1;
+    min-width: 0;
+}
+
+.author-link {
+    color: #1d4ed8;
+    text-decoration: none;
+}
+
+.author-link:hover {
+    text-decoration: underline;
+}
+
+.account-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.account-header h2 {
+    margin: 0;
+}
+
+.account-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+
+.account-detail-item {
+    background-color: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+}
+
+.account-detail-item dt {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+}
+
+.account-detail-item dd {
+    margin: 0;
+    font-weight: 600;
+    color: #111827;
+    word-break: break-word;
+}
+
 @media (max-width: 720px) {
     .listing-card-layout,
-    .detail-grid {
+    .detail-grid,
+    .profile-overview {
         display: flex;
         flex-direction: column;
+    }
+
+    .profile-avatar-box {
+        flex: none;
+        width: 140px;
+        min-height: 140px;
+        margin: 0 auto;
     }
 
     .listing-thumb-link {

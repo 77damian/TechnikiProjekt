@@ -14,9 +14,7 @@
                 <a href="{{ url_for('index') }}">Ogłoszenia</a>
                 {% if session.get('user_id') %}
                     <a href="{{ url_for('new_listing') }}">Dodaj ogłoszenie</a>
-                    <span class="user-badge">
-                        Zalogowany: <strong>{{ session.get('username') }}</strong> ({{ session.get('role') }})
-                    </span>
+                    <a href="{{ url_for('account') }}" class="nav-account-btn">Moje konto</a>
                     <a href="{{ url_for('logout') }}">Wyloguj</a>
                 {% else %}
                     <a href="{{ url_for('login') }}">Logowanie</a>
@@ -42,7 +40,7 @@
 
     <footer class="site-footer">
         <div class="container">
-            <p>Tablica ogłoszeń i drobnych usług</p>
+            <p>łoszeń i drobnych usług</p>
         </div>
     </footer>
 

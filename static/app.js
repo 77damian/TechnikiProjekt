@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 </div>
                                 <p class="listing-meta">
                                     <span>Kategoria: <strong>${escapeHtml(item.category_name)}</strong></span>
-                                    <span>Autor: <strong>${escapeHtml(item.author_name)}</strong></span>
+                                    <span>Autor: <strong><a href="/users/${item.author_id}" class="author-link">${escapeHtml(item.author_name)}</a></strong></span>
                                     <span>Cena: <strong>${priceText}</strong></span>
                                     ${item.address ? `<span>Lokalizacja: <strong>${escapeHtml(item.address)}</strong></span>` : ""}
                                 </p>

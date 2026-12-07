@@ -124,8 +124,8 @@ def login_required(view):
     return wrapped_view
 
 
-def query_listings(category_id=None, search_query=""):
-    """Pobiera ogłoszenia z bazy z opcjonalnym filtrowaniem po kategorii i frazie."""
+def query_listings(category_id=None, search_query="", author_id=None):
+    """Pobiera ogłoszenia z bazy z opcjonalnym filtrowaniem po kategorii, frazie i autorze."""
     db = get_db()
     sql = """
         SELECT
@@ -151,6 +151,10 @@ def query_listings(category_id=None, search_query=""):
     if category_id:
         sql += " AND l.category_id = ?"
         params.append(category_id)
+
+    if author_id:
+        sql += " AND l.author_id = ?"
+        params.append(author_id)
 
     if search_query:
         like_pattern = f"%{search_query}%"
@@ -313,6 +317,52 @@ def logout():
     session.clear()
     flash("Wylogowano pomyślnie.", "success")
     return redirect(url_for("index"))
+
+
+def _render_profile(user):
+    """Renderuje stronę profilu użytkownika z jego danymi i listą ogłoszeń."""
+    listings = query_listings(author_id=user["id"])
+    images_map = get_images_map([row["id"] for row in listings])
+    is_own_profile = session.get("user_id") == user["id"]
+
+    return render_template(
+        "account.html",
+        user=user,
+        listings=listings,
+        images_map=images_map,
+        is_own_profile=is_own_profile,
+    )
+
+
+@app.route("/account")
+@login_required
+def account():
+    """Strona konta zalogowanego użytkownika z jego danymi i ogłoszeniami."""
+    db = get_db()
+    user = db.execute(
+        "SELECT id, username, email, role FROM users WHERE id = ?",
+        (session["user_id"],),
+    ).fetchone()
+    if user is None:
+        session.clear()
+        flash("Nie znaleziono konta użytkownika.", "error")
+        return redirect(url_for("login"))
+
+    return _render_profile(user)
+
+
+@app.route("/users/<int:user_id>")
+def user_profile(user_id):
+    """Publiczna strona profilu wybranego użytkownika i jego ogłoszeń."""
+    db = get_db()
+    user = db.execute(
+        "SELECT id, username, email, role FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if user is None:
+        abort(404)
+
+    return _render_profile(user)
 
 
 @app.route("/categories", methods=["POST"])
