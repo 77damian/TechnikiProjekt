@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#e5e7eb"/>
+  <rect x="135" y="90" width="130" height="96" rx="10" stroke="#9ca3af" stroke-width="6" fill="#f3f4f6"/>
+  <circle cx="172" cy="122" r="10" fill="#9ca3af"/>
+  <path d="M145 174L185 136L212 160L232 144L255 174H145Z" fill="#9ca3af"/>
+  <text x="200" y="220" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#6b7280">Brak zdjęcia</text>
+</svg>

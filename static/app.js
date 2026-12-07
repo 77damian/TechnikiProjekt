@@ -22,9 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
             .map((item) => {
                 const detailUrl = `/listings/${item.id}`;
                 const priceText = item.price ? escapeHtml(item.price) : "Do uzgodnienia";
-                const thumbHtml = item.thumbnail
-                    ? `<a href="${detailUrl}" class="listing-thumb-link"><img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" class="listing-thumb"></a>`
-                    : "";
+                const thumbSrc = item.thumbnail ? escapeHtml(item.thumbnail) : "/static/default-listing.svg";
+                const thumbHtml = `<a href="${detailUrl}" class="listing-thumb-link"><img src="${thumbSrc}" alt="${escapeHtml(item.title)}" class="listing-thumb"></a>`;
                 const editBtn = item.can_edit
                     ? `<a href="/listings/${item.id}/edit" class="btn btn-secondary">Edytuj</a>`
                     : "";
@@ -35,7 +34,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? `<button type="button" class="btn btn-danger delete-listing-btn" data-id="${item.id}">Usuń</button>`
                     : "";
 
-                const actionsHtml = `<div class="listing-actions"><a href="${detailUrl}" class="btn btn-primary">Zobacz szczegóły</a>${editBtn}${toggleBtn}${deleteBtn}</div>`;
+                const actionsHtml =
+                    editBtn || toggleBtn || deleteBtn
+                        ? `<div class="listing-actions">${editBtn}${toggleBtn}${deleteBtn}</div>`
+                        : "";
 
                 return `
                     <article class="listing-card listing-card-clickable" data-id="${item.id}" data-url="${detailUrl}">
@@ -44,15 +46,12 @@ document.addEventListener("DOMContentLoaded", () => {
                             <div class="listing-card-body">
                                 <div class="listing-header">
                                     <h3><a href="${detailUrl}" class="listing-title-link">${escapeHtml(item.title)}</a></h3>
-                                    <span class="status-badge status-${escapeHtml(item.status)}" data-status="${escapeHtml(item.status)}">
-                                        ${escapeHtml(item.status)}
-                                    </span>
                                 </div>
                                 <p class="listing-meta">
                                     <span>Kategoria: <strong>${escapeHtml(item.category_name)}</strong></span>
                                     <span>Autor: <strong><a href="/users/${item.author_id}" class="author-link">${escapeHtml(item.author_name)}</a></strong></span>
                                     <span>Cena: <strong>${priceText}</strong></span>
-                                    ${item.address ? `<span>Lokalizacja: <strong>${escapeHtml(item.address)}</strong></span>` : ""}
+                                    ${item.address ? `<span>Lokalizacja: <strong>${escapeHtml(item.address)}</strong>${item.distance_km !== null && item.distance_km !== undefined && item.distance_km > 0 ? ` (${item.distance_km} km)` : ""}</span>` : ""}
                                 </p>
                                 <p class="listing-description listing-description-preview">${escapeHtml(item.description)}</p>
                                 <p class="listing-date">Dodano: ${escapeHtml(item.created_at)}</p>
@@ -69,10 +68,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!filterForm) return;
         const categoryId = document.getElementById("filter-category").value;
         const query = document.getElementById("filter-query").value.trim();
+        const locationEl = document.getElementById("filter-location");
+        const radiusEl = document.getElementById("filter-radius");
+        const location = locationEl ? locationEl.value : "";
+        const radius = radiusEl ? radiusEl.value : "0";
 
         const params = new URLSearchParams();
         if (categoryId) params.set("category_id", categoryId);
         if (query) params.set("q", query);
+        if (location) {
+            params.set("location", location);
+            if (radius && radius !== "0") {
+                params.set("radius", radius);
+            }
+        }
 
         try {
             const response = await fetch(`/api/listings?${params.toString()}`);
@@ -98,6 +107,10 @@ document.addEventListener("DOMContentLoaded", () => {
         resetFiltersBtn.addEventListener("click", () => {
             document.getElementById("filter-category").value = "";
             document.getElementById("filter-query").value = "";
+            const locationEl = document.getElementById("filter-location");
+            const radiusEl = document.getElementById("filter-radius");
+            if (locationEl) locationEl.value = "";
+            if (radiusEl) radiusEl.value = "0";
             fetchFilteredListings();
         });
     }
@@ -134,6 +147,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     badge.textContent = data.status;
                     badge.dataset.status = data.status;
                     badge.className = `status-badge status-${data.status}`;
+                } else if (card && card.classList.contains("listing-card") && data.status === "nieaktualne") {
+                    card.remove();
+                    if (listingsContainer && listingsContainer.querySelectorAll(".listing-card").length === 0) {
+                        listingsContainer.innerHTML =
+                            '<p class="empty-state">Brak ogłoszeń spełniających wybrane kryteria.</p>';
+                    }
                 }
             } catch (err) {
                 console.error(err);

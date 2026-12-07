@@ -39,8 +39,18 @@
         </div>
 
         <div class="form-group">
-            <label for="listing-address">Adres / Lokalizacja (opcjonalnie)</label>
-            <input id="listing-address" type="text" name="address" value="{{ listing.address if (listing and listing.address) else '' }}" placeholder="Np. Warszawa, Mokotów">
+            <label for="listing-address">Miejscowość (opcjonalnie)</label>
+            <select id="listing-address" name="address">
+                <option value="">Nie podano</option>
+                {% if listing and listing.address and listing.address not in cities %}
+                    <option value="{{ listing.address }}" selected>{{ listing.address }}</option>
+                {% endif %}
+                {% for city in cities %}
+                    <option value="{{ city }}" {% if listing and listing.address == city %}selected{% endif %}>
+                        {{ city }}
+                    </option>
+                {% endfor %}
+            </select>
         </div>
 
         <div class="form-group">

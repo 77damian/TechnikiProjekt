@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ listing.title }} - łoszeń{% endblock %}
+{% block title %}{{ listing.title }} - Tablica ogłoszeń{% endblock %}
 
 {% block content %}
 <div class="breadcrumb-bar">
@@ -24,8 +24,8 @@
                     </div>
                 {% endif %}
             {% else %}
-                <div class="detail-no-image">
-                    <span>Brak zdjęć dla tego ogłoszenia</span>
+                <div class="detail-main-image-wrap">
+                    <img src="{{ url_for('static', filename='default-listing.svg') }}" alt="Brak zdjęcia" class="detail-main-image">
                 </div>
             {% endif %}
         </div>

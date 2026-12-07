@@ -19,6 +19,8 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from cities import CITY_NAMES, POLISH_CITIES, haversine_km
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DATABASE = os.path.join(BASE_DIR, "database.db")
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
@@ -124,8 +126,8 @@ def login_required(view):
     return wrapped_view
 
 
-def query_listings(category_id=None, search_query="", author_id=None):
-    """Pobiera ogłoszenia z bazy z opcjonalnym filtrowaniem po kategorii, frazie i autorze."""
+def query_listings(category_id=None, search_query="", author_id=None, location="", radius_km=0, active_only=False):
+    """Pobiera ogłoszenia z bazy z opcjonalnym filtrowaniem po kategorii, frazie, autorze, lokalizacji i statusie."""
     db = get_db()
     sql = """
         SELECT
@@ -148,6 +150,9 @@ def query_listings(category_id=None, search_query="", author_id=None):
     """
     params = []
 
+    if active_only:
+        sql += " AND l.status = 'aktywne'"
+
     if category_id:
         sql += " AND l.category_id = ?"
         params.append(category_id)
@@ -161,8 +166,38 @@ def query_listings(category_id=None, search_query="", author_id=None):
         sql += " AND (l.title LIKE ? OR l.description LIKE ?)"
         params.extend([like_pattern, like_pattern])
 
+    use_radius = bool(location and location in POLISH_CITIES and radius_km and radius_km > 0)
+    if location and not use_radius:
+        if location in POLISH_CITIES:
+            sql += " AND l.address = ?"
+            params.append(location)
+        else:
+            sql += " AND l.address LIKE ?"
+            params.append(f"%{location}%")
+
     sql += " ORDER BY l.created_at DESC, l.id DESC"
-    return db.execute(sql, params).fetchall()
+    rows = db.execute(sql, params).fetchall()
+
+    results = []
+    if use_radius:
+        origin_lat, origin_lon = POLISH_CITIES[location]
+        for row in rows:
+            addr = row["address"]
+            if addr and addr in POLISH_CITIES:
+                target_lat, target_lon = POLISH_CITIES[addr]
+                dist = haversine_km(origin_lat, origin_lon, target_lat, target_lon)
+                if dist <= radius_km:
+                    item = dict(row)
+                    item["distance_km"] = round(dist)
+                    results.append(item)
+        results.sort(key=lambda x: (x["distance_km"], -x["id"]))
+    else:
+        for row in rows:
+            item = dict(row)
+            item["distance_km"] = None
+            results.append(item)
+
+    return results
 
 
 @app.template_filter("format_price")
@@ -237,9 +272,17 @@ def index():
     db = get_db()
     category_id = request.args.get("category_id", type=int)
     search_query = request.args.get("q", "").strip()
+    location = request.args.get("location", "").strip()
+    radius_km = request.args.get("radius", default=0, type=int)
 
     categories = db.execute("SELECT id, name FROM categories ORDER BY name ASC").fetchall()
-    listings = query_listings(category_id=category_id, search_query=search_query)
+    listings = query_listings(
+        category_id=category_id,
+        search_query=search_query,
+        location=location,
+        radius_km=radius_km,
+        active_only=True,
+    )
     images_map = get_images_map([row["id"] for row in listings])
 
     return render_template(
@@ -247,8 +290,11 @@ def index():
         listings=listings,
         images_map=images_map,
         categories=categories,
+        cities=CITY_NAMES,
         selected_category=category_id,
         search_query=search_query,
+        selected_location=location,
+        selected_radius=radius_km,
     )
 
 
@@ -409,12 +455,16 @@ def new_listing():
 
         if not title or not description or not category_id:
             flash("Tytuł, opis oraz kategoria są wymagane.", "error")
-            return render_template("form.html", categories=categories, listing=None), 400
+            return render_template("form.html", categories=categories, cities=CITY_NAMES, listing=None, images=[]), 400
+
+        if address and address not in POLISH_CITIES:
+            flash("Wybierz miejscowość z dostępnej listy.", "error")
+            return render_template("form.html", categories=categories, cities=CITY_NAMES, listing=None, images=[]), 400
 
         category = db.execute("SELECT id FROM categories WHERE id = ?", (category_id,)).fetchone()
         if category is None:
             flash("Wybrana kategoria nie istnieje.", "error")
-            return render_template("form.html", categories=categories, listing=None), 400
+            return render_template("form.html", categories=categories, cities=CITY_NAMES, listing=None, images=[]), 400
 
         cursor = db.execute(
             """
@@ -429,7 +479,7 @@ def new_listing():
         flash("Ogłoszenie zostało dodane.", "success")
         return redirect(url_for("listing_detail", listing_id=listing_id))
 
-    return render_template("form.html", categories=categories, listing=None, images=[])
+    return render_template("form.html", categories=categories, cities=CITY_NAMES, listing=None, images=[])
 
 
 @app.route("/listings/<int:listing_id>")
@@ -504,6 +554,20 @@ def edit_listing(listing_id):
                 render_template(
                     "form.html",
                     categories=categories,
+                    cities=CITY_NAMES,
+                    listing=listing,
+                    images=existing_images,
+                ),
+                400,
+            )
+
+        if address and address not in POLISH_CITIES and address != listing["address"]:
+            flash("Wybierz miejscowość z dostępnej listy.", "error")
+            return (
+                render_template(
+                    "form.html",
+                    categories=categories,
+                    cities=CITY_NAMES,
                     listing=listing,
                     images=existing_images,
                 ),
@@ -537,6 +601,7 @@ def edit_listing(listing_id):
     return render_template(
         "form.html",
         categories=categories,
+        cities=CITY_NAMES,
         listing=listing,
         images=existing_images,
     )
@@ -547,8 +612,16 @@ def api_get_listings():
     """Zwraca przefiltrowaną listę ogłoszeń w formacie JSON."""
     category_id = request.args.get("category_id", type=int)
     search_query = request.args.get("q", "").strip()
+    location = request.args.get("location", "").strip()
+    radius_km = request.args.get("radius", default=0, type=int)
 
-    rows = query_listings(category_id=category_id, search_query=search_query)
+    rows = query_listings(
+        category_id=category_id,
+        search_query=search_query,
+        location=location,
+        radius_km=radius_km,
+        active_only=True,
+    )
     images_map = get_images_map([row["id"] for row in rows])
     current_user_id = session.get("user_id")
     current_role = session.get("role")
@@ -568,6 +641,7 @@ def api_get_listings():
                 "description": row["description"],
                 "price": format_price(row["price"]),
                 "address": row["address"],
+                "distance_km": row["distance_km"],
                 "phone": row["phone"],
                 "status": row["status"],
                 "category_id": row["category_id"],
