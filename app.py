@@ -62,7 +62,7 @@ def init_db():
         conn.executescript(f.read())
 
     # Dane startowe: kategorie
-    categories = ["Korepetycje", "Naprawy", "Oddam za darmo"]
+    categories = ["Korepetycje", "Naprawy", "Oddam za darmo", "Inne"]
     for name in categories:
         conn.execute("INSERT INTO categories (name) VALUES (?)", (name,))
 
